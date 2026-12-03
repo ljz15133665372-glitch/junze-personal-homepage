@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: junze-digital-twin
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install
+    startCommand: node server/server.mjs
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22.23.5
+      - key: HOST
+        value: 0.0.0.0
+      - key: LLM_BASE_URL
+        value: https://api.deepseek.com/v1
+      - key: LLM_MODEL
+        value: deepseek-chat
+      - key: LLM_TEMPERATURE
+        value: "0.6"
+      - key: LLM_MAX_TOKENS
+        value: "700"
+      - key: PUBLIC_MODEL_NAME
+        value: deepseek-chat
+      - key: FALLBACK_ENABLED
+        value: "true"
+      - key: LLM_API_KEY
+        sync: false

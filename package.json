@@ -1,0 +1,16 @@
+{
+  "name": "junze-digital-twin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "李俊泽个人主页的数字分身：公开资料 + 边界规则 + 大模型接口",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/server.mjs",
+    "dev": "node --watch server/server.mjs",
+    "eval": "node eval/run-eval.mjs",
+    "eval:offline": "node eval/run-eval.mjs --offline"
+  }
+}
