@@ -9,8 +9,6 @@
   },
   "scripts": {
     "start": "node server/server.mjs",
-    "dev": "node --watch server/server.mjs",
-    "eval": "node eval/run-eval.mjs",
-    "eval:offline": "node eval/run-eval.mjs --offline"
+    "dev": "node --watch server/server.mjs"
   }
 }

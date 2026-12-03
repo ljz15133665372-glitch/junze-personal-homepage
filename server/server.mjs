@@ -1,6 +1,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import { config, hasApiKey, ROOT } from "./config.mjs";
 import { getSystemPrompt } from "./persona.mjs";
 import { answerWithFaq, faqSize, boundaryCount } from "./fallback.mjs";
@@ -8,6 +9,8 @@ import { chatOnce } from "./llm.mjs";
 import { checkRateLimit, clientKey, sanitizeMessages } from "./security.mjs";
 
 const WEB_DIR = path.join(ROOT, "web");
+const FEEDBACK_DIR = path.join(ROOT, "data");
+const FEEDBACK_FILE = path.join(FEEDBACK_DIR, "feedback.jsonl");
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -253,6 +256,49 @@ function handleHealth(req, res) {
   });
 }
 
+async function handleFeedback(req, res) {
+  let payload;
+  try {
+    payload = JSON.parse(await readBody(req, 16 * 1024));
+  } catch (error) {
+    sendJson(res, 400, { ok: false, error: error.message || "请求格式错误" });
+    return;
+  }
+
+  const name = String(payload.name || "").trim().slice(0, 40);
+  const contact = String(payload.contact || "").trim().slice(0, 80);
+  const message = String(payload.message || "").trim();
+
+  if (!message) {
+    sendJson(res, 400, { ok: false, error: "反馈内容不能为空" });
+    return;
+  }
+
+  if (message.length > 2000) {
+    sendJson(res, 400, { ok: false, error: "反馈内容不能超过 2000 字" });
+    return;
+  }
+
+  const entry = {
+    id: crypto.randomUUID(),
+    at: new Date().toISOString(),
+    name,
+    contact,
+    message
+  };
+
+  try {
+    fs.mkdirSync(FEEDBACK_DIR, { recursive: true });
+    fs.appendFileSync(FEEDBACK_FILE, JSON.stringify(entry) + "\n", "utf8");
+  } catch (error) {
+    console.error("[feedback] 写入失败:", error);
+    sendJson(res, 500, { ok: false, error: "反馈暂时无法保存，请稍后再试" });
+    return;
+  }
+
+  sendJson(res, 200, { ok: true, id: entry.id });
+}
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
   const pathname = url.pathname;
@@ -284,6 +330,22 @@ const server = http.createServer((req, res) => {
 
   if (pathname === "/api/health") {
     handleHealth(req, res);
+    return;
+  }
+
+  if (pathname === "/api/feedback") {
+    if (req.method !== "POST") {
+      sendJson(res, 405, { ok: false, error: "只支持 POST" });
+      return;
+    }
+    handleFeedback(req, res).catch((error) => {
+      console.error("[feedback] 未捕获错误:", error);
+      if (!res.headersSent) {
+        sendJson(res, 500, { ok: false, error: "服务器内部错误" });
+      } else {
+        res.end();
+      }
+    });
     return;
   }
 
