@@ -1,54 +1,19 @@
-import fs from "node:fs";
-import path from "node:path";
-import { ROOT } from "./config.mjs";
+import { PERSONA_DOCS, PERSONA_BOUNDARIES, FAQ_ITEMS } from "./persona-data.mjs";
 
-const PERSONA_DIR = path.join(ROOT, "persona");
-
-const KNOWLEDGE_FILES = [
-  ["00-identity.md", "身份与基本信息"],
-  ["01-experience.md", "个人经历与教育背景"],
-  ["02-research-learning.md", "研究方向与学习状态"],
-  ["03-views-interests.md", "观点、兴趣与日常"],
-  ["05-style-guide.md", "说话风格"]
-];
-
-const BOUNDARY_FILE = "04-boundaries.md";
-
-function readIfExists(file) {
-  const full = path.join(PERSONA_DIR, file);
-  return fs.existsSync(full) ? fs.readFileSync(full, "utf8").trim() : "";
-}
-
+// 资料已通过 scripts/sync-persona.mjs 编译为模块，
+// 这样 Vercel Serverless 打包时会随代码一起带上，不依赖运行时文件系统。
 export function loadKnowledge() {
-  return KNOWLEDGE_FILES.map(([file, title]) => {
-    const content = readIfExists(file);
-    return content ? `## ${title}\n\n${content}` : "";
-  })
-    .filter(Boolean)
-    .join("\n\n---\n\n");
+  return PERSONA_DOCS.map(({ title, content }) => `## ${title}\n\n${content}`).join(
+    "\n\n---\n\n"
+  );
 }
 
 export function loadBoundaries() {
-  return readIfExists(BOUNDARY_FILE);
+  return PERSONA_BOUNDARIES;
 }
 
 export function loadFaq() {
-  const file = path.join(PERSONA_DIR, "faq.jsonl");
-  if (!fs.existsSync(file)) return [];
-
-  return fs
-    .readFileSync(file, "utf8")
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      try {
-        return JSON.parse(line);
-      } catch {
-        return null;
-      }
-    })
-    .filter((item) => item && item.id && Array.isArray(item.tags) && item.answer);
+  return FAQ_ITEMS;
 }
 
 const BASE_RULES = `
